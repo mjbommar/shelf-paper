@@ -20,9 +20,12 @@ jobs:
       - name: Install tooling (uv, poppler)
         run: |
           apt-get update -qq
-          apt-get install -y -qq poppler-utils
-          wget -qO- https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          apt-get install -y -qq poppler-utils curl
+          # Install to a directory already on PATH. The image has no wget,
+          # and the job's HOME differs from the installer's, so neither the
+          # old download nor the old PATH entry worked.
+          curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+          uv --version
 
       - name: Doctor (toolchain + drift audit)
         run: make doctor
