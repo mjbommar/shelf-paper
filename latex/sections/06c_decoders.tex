@@ -1,0 +1,140 @@
+\subsection{Zero-shot decoder comparison}
+\label{sec:decoders}
+
+Cataloguers have not annotated a SHELF sample, so the benchmark has no human
+agreement rate or expert ceiling. We add a separate comparison with four
+decoder language models, which generate text one token at a time. We ask each
+model to assign a subject class to each of the 12,504 test documents.
+
+These results are a separate zero-shot reference, not part of the
+25-configuration main panel. They do not enter the rank analysis in \Cref{sec:ranking}.
+The decoder models postdate the original public SHELF release and may have
+encountered it during training. Their results do not carry the temporal
+out-of-sample guarantee that applies to the embedding panel.
+
+\subsubsection{Classification results}
+
+\begin{table*}[!t]
+  \centering
+  \begin{tabular}{llcc}
+    \toprule
+    Model & Parameters & Macro-$F_1$ & Accuracy \\
+    \midrule
+    Qwen3.5-0.8B          & 0.87B        & 0.3822 & 0.3912 \\
+    Gemma-4-E2B           & 5.12B        & 0.4557 & 0.4959 \\
+    Qwen3.5-2B            & 2.27B        & 0.5075 & 0.5263 \\
+    GPT-5.6-luna          & undisclosed  & \textbf{0.5860} & 0.6068 \\
+    \midrule
+    Best encoder, supervised & 0.30B     & \textbf{0.8887} & \\
+    \bottomrule
+  \end{tabular}
+  \caption{Decoders on 21-way subject classification, zero-shot, over the same
+  12,504 test documents as \Cref{tab:baselines-cls}. The encoder row is a
+  \emph{supervised} linear probe fitted on 37,795 labelled documents; the
+  decoders see no labelled SHELF examples. The rows therefore do not compare
+  representation quality: one method has a fitted classifier and the other
+  does not.}
+  \label{tab:decoders}
+\end{table*}
+
+The class names contain useful information. A uniform guess over
+21 classes has an expected macro-$F_1$ of 0.048. Every decoder scores well
+above that value and predicts all 21 classes. Without labelled SHELF examples,
+the models can connect document text with the meanings of the class names.
+This result does not show whether the models encountered Library of Congress
+labels during pretraining.
+
+The supervised probe scores higher, but the comparison is not like for like.
+The best decoder
+reaches 0.5860 against 0.8887 for the best encoder, and that encoder has
+0.30B parameters. The encoder arm fits a
+classifier on 37,795 labelled documents, while the decoder arm receives no
+labelled SHELF examples. In this experiment, the small supervised encoder
+scores higher than all four zero-shot decoders. The decoder results give a
+reference for the tested models and prompts, not a general zero-shot floor.
+
+\subsubsection{Prompt and generator effects}
+
+Prompt selection affects the scores. We selected the prompt and
+context limit for each model on the validation split. Across the tested
+settings, macro-$F_1$ changed by more than 0.4 for one model, and different
+prompts worked best for different models. Using the chat template improved
+mean macro-$F_1$ by a factor of two to three over raw completion. The table
+reports each model's best validation setting. The repository contains the
+full validation grid.
+
+We find no consistent own-family advantage.
+Models in the GPT and OpenAI generator groups wrote 68.4\% of the test split,
+so a GPT judge is largely reading text from its own family. Own-family accuracy differs from
+other-family accuracy by $+0.0006$, $-0.0533$, $+0.0065$, and $+0.0271$ for
+the four judges. The direction is not consistent. The pooled test split has
+twelve stored generator groups. Legacy metadata separates \texttt{gpt} and
+\texttt{openai}, so these groups are not the eleven laboratories counted for
+the balanced component in \Cref{sec:corpus}. Across the twelve groups, the six pairwise rank correlations between judges range from 0.622
+to 0.902. The judges broadly agree about which groups of documents are harder,
+but these descriptive results do not identify the cause.
+
+\subsubsection{Measured inference rates}
+\label{sec:timing}
+
+Accuracy alone does not determine which method to deploy. We measured local
+inference on the first 1{,}000 test documents. The neural inputs were capped at
+no more than 512 tokens from each model's tokenizer. The lexical model read
+the whole document. We discarded a warm-up pass and excluded model loading and
+classifier fitting. The rates come from one run, so they describe this harness
+and machine rather than each model's best possible throughput.
+
+\begin{table*}[!t]
+  \centering
+  \begin{tabular}{llccc}
+    \toprule
+    Arm & Model & Macro-$F_1$ & Docs/s & Amortized ms/doc \\
+    \midrule
+    Lexical, CPU     & TF-IDF + logistic       & 0.8686 & \textbf{2270.9} & 0.44 \\
+    \midrule
+    Encoder + probe  & MiniLM-L6               & 0.8015 & 715.9 & 1.40 \\
+    Encoder + probe  & BGE-small               & 0.8342 & 379.3 & 2.64 \\
+    Encoder + probe  & EmbeddingGemma-300M     & \textbf{0.8887} & 119.2 & 8.39 \\
+    \midrule
+    Decoder, 0-shot  & Qwen3.5-0.8B            & 0.3822 & 11.5 & 86.92 \\
+    Decoder, 0-shot  & Gemma-4-E2B             & 0.4557 & 20.3 & 49.24 \\
+    Decoder, 0-shot  & Qwen3.5-2B              & 0.5075 & 11.2 & 89.72 \\
+    Decoder, 0-shot  & GPT-5.6-luna (API)      & 0.5860 & 9.4 & 106 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Reported test macro-$F_1$ and observed processing rates. Accuracy
+  uses the full test evaluation. Local rates use 1{,}000 documents on one host:
+  TF-IDF on CPU, encoders on an RTX 4070 Ti SUPER in batches of 64, and local
+  decoders on that GPU one document at a time. Rate measurements cap neural
+  inputs at 512 model-specific tokens; TF-IDF read the whole document. The
+  macro-$F_1$ values use each method's frozen test configuration, which uses
+  2{,}048 tokens for Qwen3.5-0.8B and whole documents for Qwen3.5-2B. The API
+  row uses concurrent requests over the full test run. The final column
+  is elapsed time divided by document count, not single-request latency.}
+  \label{tab:timing}
+\end{table*}
+
+The lexical baseline is strong on this task. TF-IDF with a
+logistic head processes 2{,}271 documents per second on CPU and scores 0.8686.
+It trails the best encoder by 0.0201 macro-$F_1$ and has nineteen times its
+measured processing rate. For supervised subject classification, TF-IDF is a
+practical baseline when a system does not need reusable embeddings for other
+tasks.
+
+The encoders show an accuracy--rate tradeoff.
+EmbeddingGemma-300M improves macro-$F_1$ by 0.0872 over MiniLM-L6. Its measured
+processing rate is about one sixth as high. The table reports the tradeoff but
+does not assign a dollar or energy cost to it.
+
+Parameter count alone does not determine processing rate.
+Gemma-4-E2B has 5.12B weights but processes 20.3 documents per second in this
+harness. Qwen3.5-0.8B has 0.87B weights and processes 11.5. Architecture,
+implementation, and batching also affect processing rate. This comparison
+does not isolate their effects or predict rates on another system.
+
+Input length changes the rate. Qwen3.5-0.8B processes 9.6
+documents per second at its frozen 2{,}048-token limit, compared with 11.5 at
+the 512-token cap. Qwen3.5-2B processes 7.2 whole documents per second,
+compared with 11.2 at the cap. The macro-$F_1$ values in the table come from
+the frozen configurations. The 512-token rates for these two models therefore
+do not describe the exact configurations that produced those scores.

@@ -1,0 +1,10 @@
+00:00:01  SHELF: A Synthetic Harness for Multi-Task Bibliographic Benchmarking
+00:00:10  Abstract
+00:01:46  Section one. Introduction.
+00:09:06  Section two. Related work.
+00:15:00  Section three. Corpus and evaluation protocol.
+00:24:33  Section four. Benchmark results.
+00:44:57  Section five. Benchmark diagnostics.
+00:55:29  Section six. External validation.
+01:03:12  Section seven. Scope and limitations.
+01:07:27  Section eight. Conclusion.

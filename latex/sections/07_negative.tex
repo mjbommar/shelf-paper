@@ -1,0 +1,41 @@
+\subsection{Weak and failed tasks}
+\label{sec:negative}
+
+Several tasks and construction choices failed their intended checks. These
+failures define where the benchmark is informative and where it is not.
+
+\paragraph{Weak clustering tasks.} Adjusted Rand index is corrected for
+chance. Subject clustering separates the model panel, with a median of 0.3439
+and a best score of 0.5152. Genre is much weaker, with a best score of 0.0921.
+Register peaks at 0.0678, and geographic clustering peaks at 0.0068. The
+geographic task does not support model comparison.
+
+\paragraph{A geographic-label defect.} In the first generation, 76.4\% of
+documents carrying two geographic tags had tags from different regions. This
+was an artefact of independent sampling rather than a property of the text.
+The second generation samples compatible tags and checks the result against a
+shuffled-label control.
+
+\paragraph{A rewrite increased label leakage.} We tested a more discursive
+writing style as a way to reduce lexical prediction. It raised exact copying
+of label terms from 29.3\% to 35.5\%. TF-IDF macro-$F_1$ on a 20-subclass pilot task
+also rose from 0.639 to 0.724. We rejected the rewrite.
+
+\paragraph{Suppressing topic words reduced coverage.} A prompt instruction
+cut topic leakage, but blind judging found lower topic coverage. A gloss-based
+variant reduced that loss, although its interval included zero. The released
+generation keeps the original prompt because the study does not support a
+free improvement in both measures.
+
+\paragraph{Thresholded pair scores were misleading.} The first pair-task
+implementation chose a threshold on test labels and reported $F_1$. For genre
+form, register, and audience, the median model then produced the all-positive
+result: $F_1=0.667$ with accuracy 0.500. The benchmark now uses AUC, which
+measures pair ordering without fitting a test-set threshold.
+
+\paragraph{Run order affected the last decimal places.} Unsorted embedding
+caches and variable thread counts caused score drift. The evaluator now sorts
+texts, fixes thread settings, and records run metadata. The measured drift is
+small relative to the reported effects, but older result files do not all
+carry the same provenance fields. The release preserves those files and names
+the result set used for each analysis.

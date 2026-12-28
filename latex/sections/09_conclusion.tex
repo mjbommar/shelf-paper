@@ -1,0 +1,31 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+SHELF tests bibliographic work that general leaderboards do not isolate. This
+release contains 62{,}899 documents and tasks for classification, clustering,
+retrieval, pair classification, and instruction retrieval. The results show
+why those tasks should remain separate. Current methods classify broad
+subjects well, yet struggle with fine genre forms, register, audience, and
+several clustering tasks. Sparse methods remain strong classifiers, while
+dense encoders lead retrieval. In the timing experiment, TF-IDF has a
+near-best subject score and the highest measured processing rate.
+
+The controlled data make these differences easier to diagnose. SHELF can vary
+subject, genre, audience, register, and writing model independently, and its
+factorial subset includes combinations unlikely to occur in most natural
+collections. But control does not make synthetic scores equivalent to
+production accuracy. Label terms make SHELF somewhat easier, some tasks remain
+near chance, and the corpus has no human catalogue judgement as a reference.
+
+The comparisons with Project Gutenberg and LCSHBench sharpen that boundary.
+Absolute scores change sharply across corpora, while subject-model rankings
+are more stable. SHELF can therefore help choose and compare methods on its
+released tasks, but it cannot predict accuracy on a library's catalogue. A
+future study with cataloguer annotations and a broader encoder panel would
+test both limits directly.
+
+SHELF is a system as well as a fixed release. It can generate new documents
+after a future model's training cutoff while preserving the labels and task
+design. We release the corpus \citep{shelf2026}, source code, per-task results,
+and scripts under permissive licences on Hugging Face and at
+\url{https://github.com/mjbommar/shelf-benchmark}.

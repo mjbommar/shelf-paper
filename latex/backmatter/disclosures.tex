@@ -1,0 +1,35 @@
+%% ============================================================
+%% backmatter/disclosures.tex — Disclosures & Limitations section
+%%
+%% Purpose      : the back-matter apparatus SSRN moderators expect and
+%%                arXiv readers appreciate — data availability, funding,
+%%                competing interests, and AI-assistance disclosure — all
+%%                read from generated metadata (paper.yaml disclosure:).
+%%                Printed for SSRN and preprint; omitted for a pure arXiv
+%%                build only if you prefer (kept by default).
+%% Dependencies : generated/metadata.tex (\PaperDataAvail, \PaperFunding,
+%%                \PaperCompeting, \PaperAIStatement, \ifPaperAIUsed).
+%% Provenance   : an earlier working paper's "Disclosures and
+%%                Limitations" back matter; SSRN's 2026-06-15 AI-disclosure
+%%                requirement.
+%% ============================================================
+
+\section*{Disclosures and limitations}
+\addcontentsline{toc}{section}{Disclosures and limitations}
+
+\begin{description}[leftmargin=!, labelwidth=0.23\linewidth,
+                    font=\normalfont\bfseries\color{primary},
+                    itemsep=0.3em, style=nextline]
+  \item[Data availability] The dataset is available on
+    \href{https://huggingface.co/datasets/mjbommar/SHELF}{Hugging Face}.
+    Evaluation code and stored per-task results are available on
+    \href{https://github.com/mjbommar/shelf-benchmark}{GitHub}.
+  \item[Funding] \PaperFunding.
+  \item[Competing interests] \PaperCompeting.
+  \ifPaperAIUsed
+    \item[AI assistance] \PaperAIStatement
+  \fi
+  \item[Limitations] The limits on interpretation, including the absence of a
+    human reference and a frontier-scale encoder, are stated in
+    \Cref{sec:limits}.
+\end{description}

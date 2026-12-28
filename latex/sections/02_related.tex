@@ -1,0 +1,115 @@
+\section{Related work}
+\label{sec:related}
+
+\subsection{Automated subject cataloguing}
+
+Predicting a classification from a subject heading is not a new task; Frank and
+Paynter described it in 2004 \citep{frank2004predicting}. Annif provides an
+open-source system for automated subject indexing, and SemEval-2025 Task 5
+evaluated subject tagging over roughly 100{,}000 English and German catalogue
+records \citep{dsouza2025llms4subjects}.
+
+The nearest neighbour to this paper is LCSHBench \citep{tang2026lcshbench}, released in June 2026:
+22{,}346 books in 15 languages from the Harvard, Columbia, and Princeton
+catalogues, admitted only when two agencies agreed. Its concordance study
+over 465{,}187 works is the strongest published statement of how far
+cataloguers disagree --- 93.3\% share a concept-level heading, but only
+39.4\% assign identical sets.
+
+That line of work assigns headings to real records at extreme label
+scale. We measure how well a representation separates classes under a design
+that fixes the confounds. The questions differ, so LCSHBench is useful here as
+a test corpus rather than as a competitor. We use it that way in
+\Cref{sec:transfer,sec:ranking}.
+
+\subsection{Embedding benchmarks}
+
+MTEB \citep{muennighoff2023mteb} and the Benchmarking Information Retrieval
+collection (BEIR) \citep{thakur2021beir} have shaped the field. The
+Massive Multilingual Text Embedding Benchmark (MMTEB)
+\citep{enevoldsen2025mmteb} extended it to more than 500 tasks and more than
+250 languages. HUME measured human performance on 16 MTEB datasets and found
+only a small gap between the human average and the best model
+\citep{elassadi2026hume}.
+The Embedder's Dilemma compares 26 embedding models from 118M to 14B
+parameters with ten language models and finds that the best aggregate scores
+are close, while cost and task-level strengths differ sharply
+\citep{elassadi2026dilemma}. Our smaller encoder set does not test that
+frontier, a limit stated in \Cref{sec:limits}.
+
+\subsection{Domain-specific benchmarks}
+
+FinMTEB \citep{tang2025finmteb} finds that general rank does not reliably
+predict finance-task rank. CaseHOLD \citep{zheng2021casehold} likewise builds
+a domain task because existing legal tasks did not expose the intended gap.
+
+Raji and colleagues \citep{raji2021everything} warn against benchmarks that
+claim to measure broad constructs. Bean and colleagues
+\citep{bean2025construct} review 445 benchmarks and find recurring weaknesses
+in construct validity. Bowman and Dahl \citep{bowman2021what} include reliable
+annotation among their criteria. SHELF does not yet meet that criterion, as we
+acknowledge in \Cref{sec:limits}.
+
+\subsection{Model-generated evaluation data}
+
+Generating a corpus for evaluation is less common than generating training
+examples. E5-Mistral \citep{wang2024e5mistral} trained on hundreds of thousands
+of model-written examples and achieved strong benchmark results without
+labelled data. PhantomWiki \citep{gong2025phantomwiki} generates a fresh,
+factually consistent corpus on demand rather than using a fixed dataset.
+YourBench \citep{shashidhar2025yourbench}
+takes the opposite route and generates evaluation sets from a user's own
+documents with language models, which makes the corpus cheap to refresh and
+leaves its label semantics dependent on the generator.
+
+Gill and colleagues \citep{gill2025lost} provide a direct warning. They wrote
+model versions of two reading-comprehension datasets and found them valid by the
+annotation guidelines yet easier for models than the human-written originals.
+They call for direct tests of the practice. \Cref{sec:transfer} provides one,
+and its transfer results support part of their criticism.
+
+A second objection is source bias: neural retrievers rank model-written text
+above equivalent human text, by a wide margin \citep{dai2024biased}. Our corpus
+is written by machine throughout, so source bias may affect the reported model
+rankings by an unknown amount. We return to this in \Cref{sec:limits}.
+
+Majurski and Matuszek \citep{majurski2025grounding} show that written
+benchmarks grounded in real documents can reproduce rankings from
+human-curated benchmarks. \Cref{sec:ranking} tests that claim here.
+
+\subsection{Contamination}
+
+Synthetic generation is often defended as a guard against contamination, and
+that defence is weaker than it looks. GSM1k \citep{zhang2024gsm1k} showed accuracy drops of up to
+eight points on a fresh test set built to match an old one. Work on rewritten
+samples \citep{yang2023rephrased} showed that a model trained on such a test set stays undetectable
+by n-gram overlap, which defeats the usual decontamination check.
+
+We claim only what timing buys. The released SHELF documents postdate the
+evaluated embedding checkpoints, and the system can generate new records after
+a future model's training cutoff. These properties protect against direct
+overlap, but neither removes source bias. The unlikely combinations in the
+factorial design do something different: they test whether a method can
+separate facets that usually move together.
+
+\subsection{Instruction-conditioned retrieval}
+
+Instruction-following retrieval is covered by FollowIR
+\citep{weller2025followir} and NevIR \citep{weller2024nevir}. FollowIR finds
+that existing retrieval models often fail to use detailed instructions; many
+instruction-aware retrieval models score below zero on its paired measure.
+
+NevIR finds bi-encoder and sparse systems at or below random performance. CoDeR
+\citep{yin2026coder} measures the fraction of queries whose top-$k$ results
+contain evidence that violates a stated constraint.
+
+Together, this work leaves a clear gap. Cataloguing benchmarks use real records
+at large label scale, while general embedding benchmarks cover many tasks but
+not bibliographic work. Model-generated benchmarks show what controlled data
+can provide, but also why source bias and contamination claims require care.
+SHELF joins these lines without replacing them. It uses controlled generation
+to separate bibliographic facets, compares sparse methods and encoders across
+compatible tasks, and adds a subject-only decoder comparison. It then checks
+subject rankings against natural corpora, so those comparisons bound what the
+synthetic scores can mean. That combination---control inside SHELF and
+calibration outside it---is the basis of the evaluation that follows.

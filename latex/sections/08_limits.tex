@@ -1,0 +1,77 @@
+\section{Scope and limitations}
+\label{sec:limits}
+
+SHELF supports comparison among the evaluated models on its released tasks.
+Its controlled facets also support diagnosis: a model can be tested on
+subject, genre, audience, or register without relying on the correlations
+found in catalogue records. The following limits bound that use.
+
+\subsection{Reference points and external validity}
+
+Cataloguers have not annotated a SHELF sample, so the scores have no human
+agreement rate or expert ceiling. The benchmark shows how models differ on
+its labels, but not whether a remaining error would matter to a cataloguer.
+The zero-shot decoder comparison in \Cref{sec:decoders} is a machine reference,
+not a substitute for human review.
+
+That decoder comparison is also narrow. It covers subject classification only,
+uses four models, and gives the decoders no labelled example while the
+encoders are fitted on 37{,}795. It does not test genre form, where encoder
+scores are lowest. We therefore do not know whether prompted decoders would
+close that gap.
+
+All SHELF documents are model-written, and neural retrievers can prefer
+model-written text \citep{dai2024biased}. Using several writing models does not
+measure or remove that bias. A matched study of human and model-written text
+is still needed.
+
+The external comparison covers subject labels only because Gutenberg and
+LCSHBench do not provide the other SHELF facets at comparable coverage.
+Agreement on subject classification, retrieval, clustering, and pairs does
+not validate the genre, audience, register, geography, or instruction tasks.
+The transfer matrix also uses one lexical probe. Its scores do not carry
+between the three corpora, but another classifier may lose a different amount.
+
+\subsection{Corpus and split provenance}
+
+The main results pool 42{,}532 original records with document-level splits and
+20{,}367 later records with specification IDs. The grouped-split guarantee
+therefore applies only to the later component. We cannot test whether versions
+of one original brief appear on both sides of a split. A complete core-only
+sweep under grouped splits would show how much this uncertainty affects the
+headline results.
+
+The pooled corpus is also not balanced across writing models: its largest
+model supplies 47.7\% of the documents. Comparisons among writing models must
+use the balanced factorial component described in \Cref{sec:corpus}. The
+released pair tasks come from the original corpus component, as stated in
+\Cref{tab:pairs}.
+
+\subsection{Models, tasks, and implementation}
+
+The evaluated encoders range from 22M to 596M parameters. This includes recent
+small and mid-size models, but not the billion-parameter systems at the top of
+general embedding leaderboards \citep{elassadi2026dilemma}. A larger panel may
+produce a different order.
+
+The evaluator omits the query and document prefixes recommended by individual
+model cards. One input format makes the comparison consistent, but it may
+favour models that need less prompting. These rankings apply to the unprompted
+protocol, not to each model's best configuration.
+
+Several tasks do not separate the current models. Geographic clustering and
+the register and audience pair tasks remain at or near chance. They work as
+negative controls, but not as useful leaderboards.
+
+Document length differs across models and corpora. Many encoders cut text at
+512 tokens, while SHELF documents often exceed that limit. Running
+GTE-ModernBERT at 2{,}048 and 8{,}192 tokens changed the mean across 32
+task--corpus cells by $-0.0006$. Longer context did not help that model, but
+this experiment does not test the step from 512 tokens or any other encoder.
+
+Finally, the timing results in \Cref{tab:timing} come from one run and have no
+repeated-trial intervals. TF-IDF uses CPU, encoders use GPU batches, local
+decoders process one document at a time, and the hosted model uses concurrent
+requests on undisclosed hardware. TF-IDF reads whole documents while neural
+inputs have token limits. These are observed processing rates for one harness
+and machine, not hardware-neutral measures of latency, cost, or energy.

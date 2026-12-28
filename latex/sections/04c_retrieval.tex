@@ -1,0 +1,120 @@
+\subsection{Retrieval, pair classification, and instructions}
+\label{sec:retrieval}
+
+The remaining released formulations rank or score documents rather than
+assign a label. \Cref{tab:retrieval,tab:pairs,tab:instruction} report them
+in turn.
+
+\subsubsection{Retrieval}
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    Task & Best model & Best & Median & BM25 \\
+    \midrule
+    Subject    & Qwen3-Embed-0.6B & \textbf{0.7104} & 0.5988 & 0.4533 \\
+    Genre form & E5-base          & 0.1173 & 0.0947 & 0.0585 \\
+    Category   & RoBERTa          & 0.4968 & 0.4247 & 0.2704 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Best model, best score, panel median, and BM25 nDCG@10 for each
+  retrieval task over 25 configurations on the pooled corpus.
+  ``Qwen3-Embed-0.6B'' abbreviates Qwen3-Embedding-0.6B.}
+  \label{tab:retrieval}
+\end{table}
+
+Genre form is as hard to retrieve as it is to classify: the best model
+reaches 0.1173, against 0.7104 for subject. Classification and retrieval both
+identify genre form as the harder label space.
+
+RoBERTa leads category retrieval despite ranking last on the subject and
+genre-form classification tasks. Because raw RoBERTa lacks sentence-level similarity
+training, we treat this as a task-specific result rather than evidence of
+generally stronger representations \citep{reimers2019sbert}.
+
+BM25 ranks 23rd, 24th and 25th of 25 on the three retrieval tasks. TF-IDF
+leads the register classification task and ranks third on subject
+(\Cref{tab:baselines-cls}), so sparse strength is task-specific.
+
+\subsubsection{Pair classification}
+
+Each pair task is a balanced binary decision: 2{,}000 positive and 2{,}000
+negative pairs. We report AUC because it measures how well cosine similarity
+orders positive above negative pairs without selecting a threshold on the
+test set. BM25 has no embedding, so its pair score is the mean of the BM25
+score of each document used as a query against the other.
+\Cref{tab:pairs} summarises the six tasks.
+
+\begin{table}[t]
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Task & Best & Median \\
+    \midrule
+    Same subject    & \textbf{0.8474} & 0.6981 \\
+    Same topic      & 0.8163 & 0.7156 \\
+    Topic overlap   & 0.8282 & \textbf{0.7195} \\
+    Same genre form & 0.6579 & 0.6220 \\
+    Same register   & 0.5718 & 0.5316 \\
+    Same audience   & 0.5519 & 0.5337 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Pair classification AUC over 21 models, including BM25, on the
+  released pair configurations, which use the original corpus component
+  described in \Cref{sec:corpus} rather than the aggregate corpus used
+  elsewhere in this section. The 21 models are the panel of
+  \Cref{tab:baselines-cls} without the five 2025 encoders, plus BM25. Chance
+  is 0.5.}
+  \label{tab:pairs}
+\end{table}
+
+Models distinguish pairs by subject, topic, and topic overlap, with median AUC
+from 0.70 to 0.72. They distinguish genre form less reliably, at 0.62, while
+register and audience remain close to chance.
+
+Four thousand pairs are not four thousand independent observations, because they are built
+from far fewer documents and each document can appear in several pairs. We
+therefore bootstrap documents rather than individual pairs. When a document
+is resampled, we include every pair that contains it. Rebuilding the same-subject task on the pooled
+corpus and bootstrapping that way gives 0.8309 with a 95\% document-clustered
+interval of $[0.8093, 0.8511]$ for the best model.
+
+The 0.8474 in \Cref{tab:pairs} comes from the released pair configurations, which are
+mined from the original corpus component; the 0.8309 is the same task mined
+from the aggregate corpus.
+The two corpora produce different pair sets and different scores. The table
+uses the released configurations because readers can download them.
+
+\subsubsection{Instruction retrieval}
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Instruction & Best model & Best & Median \\
+    \midrule
+    Same subject, different form      & Qwen3-Embed-0.6B  & \textbf{0.6474} & 0.4964 \\
+    Same topic, different subject     & BM25              & 0.2030 & 0.1786 \\
+    Same form, different subject      & RoBERTa           & 0.0764 & 0.0433 \\
+    Same audience, different register & GTE-ModernBERT-8k & 0.0805 & 0.0573 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Instruction-conditioned retrieval: best model, best score, and
+  panel median nDCG@10 over the 25 configurations of \Cref{tab:retrieval} on
+  the pooled corpus. Each task asks for documents matching one facet while
+  differing on another.}
+  \label{tab:instruction}
+\end{table}
+
+Instructions anchored on subject are followed to a useful degree; instructions
+anchored on form or audience are not. The 2025 encoders lead the
+subject-anchored task: Qwen3-Embedding-0.6B reaches 0.6474, against 0.5496
+for TF-IDF, the best of the older methods. This resembles FollowIR, where many
+instruction-aware retrieval models scored below zero on the paired measure.
+The present task does not isolate instruction following from the strength of
+the underlying label signal.

@@ -1,0 +1,41 @@
+\subsection{Task difficulty and headroom}
+\label{sec:headroom}
+
+The subject task has 21 classes, while the genre-form task has 133. We score
+all 25 configurations on both tasks, using the same corpus and documents. This
+lets us ask two separate questions: how much harder is genre form, and does it
+change the order of the models? The two relevant columns appear in
+\Cref{tab:baselines-cls}.
+
+\subsubsection{Differences between tasks}
+
+Genre form is much harder. The best score falls from 0.8887 on subject to
+0.2605 on genre form. Every model loses between 0.60 and 0.70 points, and the
+mean falls from 0.8226 to 0.1698.
+
+This is not an artifact of unseen classes. All 133 forms appear in every
+split, the rarest form in the test split has 25 documents, and the same
+documents carry both labels.
+
+\subsubsection{Agreement in model rankings}
+
+The difficulty changes, but the model order mostly does not. Across the 24
+distinct models, the two tasks have a rank correlation of 0.815, with a
+bootstrap interval of $[0.58, 0.94]$.
+
+A practitioner choosing among these models gets roughly the same order from
+either task.
+
+\subsubsection{Interpreting the genre-form task}
+
+Genre form is useful because it remains difficult, not because it produces a
+new model order. The top twelve subject scores span only 0.046, while every
+genre-form score remains low. A nearly saturated subject task can hide how
+much work remains; the genre-form task cannot. Its best score is only 0.2605.
+
+An early partial run gave a different impression. The first nine completed
+models had a rank correlation of 0.450, but that group was small and skewed
+toward cheap models; none had more than 109M parameters. After all models
+finished, the correlation rose to 0.815. The partial estimate had an interval
+that included zero and did not support a claim. We did not archive that run,
+so we do not report its interval.

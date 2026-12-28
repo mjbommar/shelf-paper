@@ -1,0 +1,71 @@
+\section{External validation}
+\label{sec:transfer}
+
+\subsection{Transfer of absolute scores}
+
+SHELF is designed to compare models on controlled bibliographic tasks. Its
+scores are not intended to predict accuracy on a library's records. We test
+that boundary with 21-class subject classification on Project Gutenberg
+passages and 4{,}924 English LCSHBench records.
+
+We fit TF-IDF with logistic regression on each corpus and test it on all
+three. Macro-$F_1$ is averaged across the 21 classes. This probe has no prior
+language training, so its transfer gap measures the corpora rather than model
+memory. It uses the full TF-IDF matrix and a grouped 70/30 split on SHELF. The
+0.8686 baseline in \Cref{tab:baselines-cls} instead compresses TF-IDF to 256
+dimensions and uses the benchmark's stored 60/20/20 split, so the two
+in-domain scores are not expected to match.
+
+\begin{table*}[t]
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    Train $\backslash$ test & SHELF & Gutenberg & LCSHBench \\
+    \midrule
+    SHELF     & \makecell{\textbf{0.8796}\\[-1pt]\scriptsize[0.88, 0.88]}
+              & \makecell{0.3193\\[-1pt]\scriptsize[0.29, 0.34]}
+              & \makecell{0.4078\\[-1pt]\scriptsize[0.38, 0.43]} \\
+    \addlinespace
+    Gutenberg & \makecell{0.2823\\[-1pt]\scriptsize[0.28, 0.29]}
+              & \makecell{\textbf{0.5101}\\[-1pt]\scriptsize[0.48, 0.54]}
+              & \makecell{0.2135\\[-1pt]\scriptsize[0.19, 0.23]} \\
+    \addlinespace
+    LCSHBench & \makecell{0.4458\\[-1pt]\scriptsize[0.44, 0.45]}
+              & \makecell{0.2800\\[-1pt]\scriptsize[0.25, 0.31]}
+              & \makecell{\textbf{0.5559}\\[-1pt]\scriptsize[0.53, 0.58]} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Subject classification, macro-$F_1$. Rows are training corpora and
+  columns are test corpora. Intervals resample test documents.}
+  \label{tab:transfer}
+\end{table*}
+
+The diagonal measures how easy each corpus is within itself. SHELF reaches
+0.8796 where Gutenberg reaches 0.5101 and LCSHBench 0.5559, so SHELF is a much
+easier classification problem than either natural corpus. That gap is
+consistent with the label-term excess measured in \Cref{sec:surface}.
+
+Scores fall in every transfer direction. A probe trained on SHELF scores
+0.8796 on SHELF but 0.3193 on Gutenberg, and a probe trained on Gutenberg
+scores 0.2823 on SHELF. Corpus size does not explain this: shrinking all three
+corpora to the same 3{,}016 documents leaves SHELF at 0.8052 on its own
+documents and 0.2341 on Gutenberg. Nor does document length, which differs
+sharply across the three corpora (\Cref{tab:lengths}): with every document
+cut to its first 200 words, SHELF remains the easiest corpus to
+classify within itself, at 0.8521 against 0.4478 for Gutenberg and 0.5522 for
+LCSHBench.
+
+Generated text is not the only cause. The two human-written corpora do not
+transfer to each other either: a probe trained on Gutenberg scores 0.2135 on
+LCSHBench, the lowest cell in \Cref{tab:transfer}. Book passages and catalogue
+records differ in form and in cataloguing practice, and that difference
+matters even when people wrote both.
+
+Read by column, SHELF is the better off-domain training source for both
+natural corpora. On LCSHBench records, a probe trained on SHELF scores 0.4078
+where one trained on Gutenberg scores 0.2135; on Gutenberg passages, 0.3193
+against 0.2800 from LCSHBench. SHELF and LCSHBench share Library of Congress
+vocabulary that literary prose does not. Part of the advantage is size: with
+SHELF cut to 3{,}016 documents, its score on Gutenberg falls to 0.2341. The
+conclusion is still narrow: a SHELF score describes performance on SHELF, not
+the accuracy to expect in production.

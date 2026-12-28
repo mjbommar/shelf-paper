@@ -1,0 +1,71 @@
+\subsection{Transfer of model rankings}
+\label{sec:ranking}
+
+Benchmark scores need not transfer for model order to remain useful. We rank
+24 distinct embedding models on the subject task in SHELF, Gutenberg, and
+LCSHBench. Intervals bootstrap models because the question is whether the
+order survives a different model panel.
+
+\begin{table*}[t]
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    Pair & Spearman & 95\% interval & Kendall \\
+    \midrule
+    SHELF vs Gutenberg     & \textbf{0.870} & [0.61, 0.98] & 0.761 \\
+    SHELF vs LCSHBench     & \textbf{0.765} & [0.43, 0.96] & 0.645 \\
+    Gutenberg vs LCSHBench & 0.958 & [0.86, 0.99] & 0.841 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Rank agreement between corpora over 24 distinct embedding models.
+  Intervals use 2{,}000 bootstrap resamples of the model set.}
+  \label{tab:ranking}
+\end{table*}
+
+SHELF gives similar subject-model rankings to both natural corpora, and both
+intervals exclude zero. The agreement is lower than the 0.958 correlation
+between the natural corpora. The intervals overlap, so the table does not
+establish a difference between those correlations.
+
+We then test whether the ranking agreement holds across four subject-task
+formulations. Classification agreement was already known at preregistration, on the
+smaller model panel available then: $\rho=0.877$ against Gutenberg and
+$0.777$ against LCSHBench. The panel has since grown, which is why
+\Cref{tab:ranking} reports slightly different values for the same
+comparison. Before running retrieval, clustering, or pairs, we froze
+the decision rule for the resulting four-formulation claim:
+agreement requires $\rho \geq 0.6$ with a lower interval bound above zero,
+and at least three of four formulations must pass against both natural
+corpora. The dated preregistration record is distributed with the evaluation
+repository.\footnote{\url{https://github.com/mjbommar/shelf-benchmark/blob/master/docs/PREREGISTRATION.md}}
+
+\begin{table*}[t]
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Formulation & Gutenberg & LCSHBench \\
+    \midrule
+    Classification & 0.870 [0.61, 0.98] & 0.765 [0.43, 0.96] \\
+    Retrieval      & 0.813 [0.59, 0.91] & 0.898 [0.75, 0.96] \\
+    Clustering     & 0.916 [0.78, 0.97] & 0.950 [0.85, 0.98] \\
+    Pairs          & 0.907 [0.74, 0.96] & 0.942 [0.82, 0.98] \\
+    \bottomrule
+  \end{tabular}
+  \caption{Spearman rank agreement by subject-task formulation, with 95\%
+  model-bootstrap intervals. Classification, retrieval, and clustering use
+  24 models; pairs use 25.}
+  \label{tab:formulations}
+\end{table*}
+
+All four formulations pass against both corpora. A preregistered stability
+check also supports the clustering row. Across five seeds, the median
+pairwise rank correlations are 0.991 on SHELF, 0.932 on Gutenberg, and 0.962
+on LCSHBench. One of the ten Gutenberg seed pairs is 0.892, below the 0.90
+floor, but the preregistered rule applies the median and all three corpora pass.
+
+The capable-only sensitivity analysis removes both OGBert models and
+RoBERTa without sentence-specific training. All eight comparisons still pass. Its weakest cell
+is subject classification against LCSHBench at 0.655, with an interval of
+$[0.22, 0.93]$. The four formulations reuse labels, documents, and
+representations. They show that agreement is not confined to one formulation;
+they are not four independent validations.

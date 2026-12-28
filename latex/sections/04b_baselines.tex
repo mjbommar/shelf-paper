@@ -1,0 +1,131 @@
+\section{Benchmark results}
+\label{sec:baselines}
+
+We evaluate 25 configurations on SHELF classification and clustering tasks.
+The panel includes lexical methods and encoders from 22M to 596M parameters.
+Four encoders were released in 2025; one appears at two context lengths, so
+they account for five configurations. We report macro-$F_1$ for classification
+and adjusted Rand index for clustering. An adjusted Rand index near zero means
+that the clusters are no better than a random partition. We keep the two
+metrics separate because they measure different tasks.
+
+\subsection{Evaluated methods}
+
+The lexical baselines are term frequency and TF-IDF, both reduced with
+truncated SVD. BM25 \citep{robertson2009bm25} is included only on tasks that
+support its scoring interface.
+
+The encoder panel begins with BERT \citep{devlin2019bert}, RoBERTa
+\citep{liu2019roberta}, and DistilBERT \citep{sanh2019distilbert}, used as
+frozen backbones with mean pooling. It also
+includes MiniLM \citep{wang2020minilm}, MPNet \citep{song2020mpnet}, the BGE
+\citep{xiao2024bge}, E5 \citep{wang2022e5}, and GTE \citep{li2023gte}
+families, GTR-T5 \citep{ni2022gtr}, and Instructor
+\citep{su2023instructor}. This range lets us compare early sentence encoders
+with models trained more directly for embedding and retrieval.
+
+The panel also includes two masked-language models from the OGBert family,
+trained on the OpenGloss synthetic dictionary corpus
+\citep{bommarito2025opengloss}. We label the published
+110M model and the smaller 36M model as OGBert 110M and OGBert 36M. Their
+model cards document the training data and checkpoints.\footnote{\url{https://huggingface.co/mjbommar/ogbert-110m-base} and
+\url{https://huggingface.co/mjbommar/ogbert-v1-mlm}.}
+
+Four encoders in the panel were released in 2025: Granite-small-r2 at 48M
+parameters, GTE-ModernBERT at 149M \citep{warner2024modernbert},
+EmbeddingGemma at 308M \citep{vera2025embgemma}, and Qwen3-Embedding at 596M
+\citep{zhang2025qwen3emb}. We run GTE-ModernBERT with context limits of
+2{,}048 and 8{,}192 tokens to measure the effect of that limit
+(\Cref{sec:limits}). The largest of these newer encoders has 596M parameters;
+the largest older encoder in the panel has 335M. Thus, the panel remains a
+comparison among small and mid-size encoders; it does not compare them with
+frontier-scale models.
+
+We do not add the query or document prefixes recommended by individual model
+cards. Every encoder receives the same unprompted input. This keeps the
+protocol consistent, but it may understate models that depend on those
+prefixes and may affect their order in the tables.
+
+\subsection{Classification}
+
+\begin{table*}[!t]
+  \centering
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    Model & Subject (21) & Category (14) & Genre form (133) & Register (8) \\
+    \midrule
+    EmbeddingGemma-300M$^\dagger$ & \textbf{0.8887} & \textbf{0.7988} & \textbf{0.2605} & 0.6013 \\
+    Qwen3-Embedding-0.6B$^\dagger$ & 0.8823 & 0.7156 & 0.1933 & 0.5347 \\
+    TF-IDF+SVD        & 0.8686 & 0.7342 & 0.1735 & \textbf{0.6358} \\
+    BGE-large         & 0.8663 & 0.7395 & 0.2069 & 0.5525 \\
+    GTE-ModernBERT-8k$^\dagger$ & 0.8655 & 0.7589 & 0.2269 & 0.5291 \\
+    GTE-ModernBERT-2k$^\dagger$ & 0.8646 & 0.7575 & 0.2281 & 0.5301 \\
+    E5-large          & 0.8512 & 0.7521 & 0.2000 & 0.5882 \\
+    Granite-small-r2$^\dagger$ & 0.8510 & 0.6713 & 0.1710 & 0.4505 \\
+    E5-base           & 0.8492 & 0.7461 & 0.2106 & 0.5658 \\
+    GTE-base          & 0.8469 & 0.7129 & 0.1837 & 0.4964 \\
+    BGE-base          & 0.8445 & 0.7179 & 0.2022 & 0.5329 \\
+    MPNet             & 0.8428 & 0.6506 & 0.1418 & 0.4629 \\
+    GTE-small         & 0.8386 & 0.7072 & 0.1762 & 0.4608 \\
+    BGE-small         & 0.8342 & 0.7073 & 0.1960 & 0.4735 \\
+    GTR-T5-large      & 0.8300 & 0.7056 & 0.1634 & 0.5158 \\
+    E5-small          & 0.8249 & 0.7176 & 0.1793 & 0.5243 \\
+    Instructor-base   & 0.8204 & 0.7194 & 0.1786 & 0.5173 \\
+    GTR-T5-base       & 0.8079 & 0.6582 & 0.1467 & 0.4785 \\
+    TF+SVD            & 0.8048 & 0.6450 & 0.1288 & 0.5103 \\
+    MiniLM-L6         & 0.8015 & 0.6228 & 0.1476 & 0.4374 \\
+    BERT              & 0.7928 & 0.6913 & 0.1481 & 0.5983 \\
+    DistilBERT        & 0.7811 & 0.6782 & 0.1302 & 0.5784 \\
+    OGBert 110M       & 0.7449 & 0.6178 & 0.0951 & 0.5281 \\
+    OGBert 36M        & 0.6913 & 0.5605 & 0.0820 & 0.4846 \\
+    RoBERTa           & 0.6715 & 0.6142 & 0.0734 & 0.5200 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Classification, macro-$F_1$, on the pooled corpus. Ordered by the
+  21-class subject task. Label counts are in the column heads. Rows marked
+  $\dagger$ are 2025 encoders; \texttt{GTE-ModernBERT} appears twice, at
+  2{,}048 and 8{,}192 tokens on identical weights.}
+  \label{tab:baselines-cls}
+\end{table*}
+
+The word-frequency baseline is competitive. TF-IDF leads the register task,
+comes third on the 21-class subject task, and
+sits mid-table on genre form. BEIR established that BM25 is hard to displace
+in zero-shot retrieval \citep{thakur2021beir}, and FinMTEB reported
+bag-of-words beating every dense model on financial semantic similarity
+\citep{tang2025finmteb}. Our results reproduce that pattern.
+
+Model size buys less than expected. Models at 335M parameters and
+above occupy ranks two, four, seven, and fifteen on the subject task. Three sit behind
+a sparse baseline with no parameters to speak of.
+
+\subsection{Clustering}
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Task & Best model & Best & Median \\
+    \midrule
+    Subject   & Qwen3-Embedding-0.6B & \textbf{0.5152} & 0.3439 \\
+    Genre form & EmbeddingGemma-300M & 0.0921 & 0.0484 \\
+    Register  & RoBERTa              & 0.0678 & 0.0110 \\
+    Geography & GTR-T5-base          & 0.0068 & 0.0025 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Best model, best score, and median adjusted Rand index for each
+  clustering task over 25 configurations on the pooled corpus. Zero is chance. These are
+  single-run values at seed 42. The rank-agreement analysis in
+  \Cref{sec:ranking} uses each model's median over five seeds instead,
+  because clustering is seed-sensitive: the subject task's best and median
+  become 0.5247 and 0.3456 under that measure rather than 0.5152 and 0.3439.}
+  \label{tab:baselines-clu}
+\end{table}
+
+Geography and register do not separate the current models: their best scores
+are 0.0068 and 0.0678. Genre form separates them only weakly, with a best
+score of 0.0921. Subject clustering is the only useful leaderboard among the
+four, reaching 0.5152 and spreading the field.

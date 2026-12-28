@@ -1,0 +1,200 @@
+\section{Corpus and evaluation protocol}
+\label{sec:corpus}
+
+\subsection{Corpus composition and splits}
+
+The \texttt{all} subset released on Hugging Face contains 62{,}899 documents and is
+the corpus used for the main classification, retrieval, clustering, and
+headroom results. It combines 42{,}532 documents generated in late 2025 with
+20{,}367 documents generated in August 2026. The two components share the
+same principal label spaces but differ in provenance. The original records predate stored
+specifications and retain their stratified document-level 60/20/20 splits.
+The later records carry specifications and use stratified 60/20/20 splits
+grouped by \texttt{spec\_id}. The pooled configuration preserves each
+document's source split. Consequently, the specification-level leakage
+guarantee applies to the later component, not to the pooled corpus as a
+whole. All reported runs use seed 42 and body text only.
+
+The generator-balanced \texttt{v0\_4\_core} component contains 18{,}345 of
+the later documents. Claims that depend on factorial control or generator
+balance name that component explicitly; claims reported on \texttt{all} use
+the full 62{,}899-document corpus.
+
+Each such document begins as a \emph{specification}: a subject class, a genre and
+form, a set of topics, an audience, a register, a geographic region, and a
+target length. The specification is hashed, and that hash is the document's
+\texttt{spec\_id}.
+
+Two properties follow from this. Every writing model receives the same specification,
+so a difference between models is a difference in writing rather than in
+assignment. And every document that shares a \texttt{spec\_id} is a separate
+version of one brief, so those versions can be kept together when the corpus
+is split.
+
+Splitting at the document level puts near-duplicate versions of the same brief
+on both sides of the split. In a pilot corpus of 600 specifications, each
+written by eight generators, 598 specifications straddled a split that way. Grouping on
+\texttt{spec\_id} leaves none straddling.
+
+\subsection{Independence by construction}
+
+The facets are drawn independently. A natural corpus cannot guarantee this,
+because subject, genre, and register are typically correlated. SHELF instead
+contains combinations unlikely to occur in most collections: a technical
+puzzle set about agricultural conservation and quantum mechanics, professional
+sermons about networks and biotechnology, and casual maps about ecology and
+geology. These are real
+examples from the generator-balanced slice \texttt{v0\_4\_core}, not invented
+illustrations.
+
+That slice is also balanced across writing models. The measured association
+between writing model and label is negligible: Cram\'er's $V = 0.016$
+for subject class and $0.027$ for genre category. Across the wider v0.4 generation,
+which adds single-generator supplementary
+documents, subject-class association rises to $0.037$, and any claim that requires
+independent generation should use the \texttt{v0\_4\_core} subset. The implication
+is that if genre and subject usually move together, a model that reads only the
+register will score well on a subject task, and the benchmark cannot tell which it read.
+
+\subsection{Scale and generation models}
+
+The balanced component holds documents from 15 current-generation
+models across 11 laboratories --- Anthropic, OpenAI, Google, Alibaba,
+DeepSeek, Zhipu, Moonshot, MiniMax, Meta, Mistral, and xAI --- with the
+largest single model at 9.24\%. For comparison, E5-Mistral used one model and
+Cosmopedia \citep{benallal2024cosmopedia} used one model.
+
+The aggregate corpus is not generator-balanced: its largest writing model
+supplies 47.7\% of the documents.
+
+Thus scale describes the aggregate corpus, while generator balance describes
+the factorial component. We name the component when a result depends on that
+balance.
+
+A third slice, \texttt{transfer\_gutenberg}, holds 3{,}016 Project Gutenberg
+passages. These passages are human-written and human-catalogued. We use them
+only to test whether model rankings from SHELF carry over to natural text. We
+do not include them in the main corpus, because doing so would erase the
+distinction that the transfer test is meant to measure.
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular}{@{}lrrrrrrrr@{}}
+    \toprule
+    Slice & Docs & Mean & Median & SD & Min & 5th & 95th & Max \\
+    \midrule
+    SHELF, \texttt{all}         & 62{,}899 & 612 & 326 & 782 & 1   & 34  & 2{,}369 & 6{,}203 \\
+    SHELF, \texttt{v0\_4\_core} & 18{,}345 & 548 & 341 & 685 & 5   & 32  & 1{,}916 & 4{,}451 \\
+    Gutenberg transfer          &  3{,}016 & 480 & 449 &  92 & 184 & 401 &     671 &     896 \\
+    LCSHBench transfer          &  4{,}924 & 140 &  95 & 146 & 2   & 19  &     392 & 3{,}388 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Words per document, counted on whitespace over the body text of
+  every document in each slice. 5th and 95th are percentiles.}
+  \label{tab:lengths}
+\end{table}
+
+\Cref{tab:lengths} summarises document length. SHELF is right-skewed by
+design: the eight target-length categories run from a median of 18 words for
+micro to 2{,}985 for extended, and the short and medium categories together
+hold nearly half the corpus. The shortest documents are one-line micro-length
+forms such as prayers and greeting cards; 28 documents have ten words or
+fewer. The three corpora also differ in shape. Gutenberg passages are
+fixed-size extracts that cluster between 400 and 700 words, while LCSHBench
+records are catalogue metadata with a median of 95 words. The 200-word
+truncation in \Cref{sec:transfer} controls for that difference.
+
+\subsection{Quality control}
+
+Every document was checked before it entered the released corpus. The checks
+required a parseable response in the requested language and length range. They
+also rejected refusals, near-duplicates, documents that missed their assigned
+topics, and documents that stated their own catalogue labels.
+
+The first version of the label check flagged 15 to 20\% of the documents, but
+most of those flags were false. It treated any use of a label as self-labelling,
+so ordinary phrases in the text could trigger it. We narrowed the check to
+places where a label was presented as a label, such as a heading, a term
+followed by a colon, or a taxonomy code in parentheses. The revised check
+flagged 2.48\% of the earlier corpus and less than 0.5\% of the newer corpus.
+
+One generation failure was more serious. For one model, 14.6\% of calls
+returned reasoning tokens but no document, mostly on requests for short text.
+We increased the output-token allowance and removed every affected record.
+Both corrections changed which documents entered the release. Researchers
+who reproduce this work should check how each provider handles reasoning
+tokens, thinking budgets, and output-token limits, especially when requesting
+short documents.
+
+\subsection{Evaluation protocol}
+
+\Cref{tab:task-inventory} is the complete task inventory for this paper. The
+first five rows are released SHELF benchmark formulations. The final row is a
+separate decoder comparison on one classification task.
+
+\begin{table*}[t]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{}p{0.13\textwidth}p{0.20\textwidth}Xp{0.09\textwidth}p{0.17\textwidth}@{}}
+    \toprule
+    Formulation & Short description & Task variants & Metric & Evaluated methods \\
+    \midrule
+    Classification
+      & predict one label
+      & subject; genre category; genre form; register
+      & macro-$F_1$
+      & TF; TF-IDF; encoders \\
+    Clustering
+      & recover label groups
+      & subject; genre form; register; geography
+      & ARI
+      & TF; TF-IDF; encoders \\
+    Retrieval
+      & rank documents for a label
+      & subject; genre category; genre form
+      & nDCG@10
+      & TF-IDF; BM25; encoders \\
+    Pair classification
+      & score a document pair
+      & same subject; same topic; topic overlap; same genre form; same register; same audience
+      & AUC
+      & TF-IDF; BM25; encoders \\
+    \makecell[l]{Instruction\\retrieval}
+      & match one facet and differ on another
+      & same subject/different form; same topic/different subject; same form/different subject; same audience/different register
+      & nDCG@10
+      & TF-IDF; BM25; encoders \\
+    Decoder reference
+      & predict a label without SHELF examples
+      & subject only
+      & macro-$F_1$
+      & four decoder models \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Tasks evaluated in this paper. Not every method supports every
+  formulation. ARI is the adjusted Rand index.}
+  \label{tab:task-inventory}
+\end{table*}
+
+Panel size changes with the formulation. Classification and clustering use
+25 configurations. Retrieval also uses 25, replacing term frequency with
+BM25. Instruction retrieval uses the same 25 retrieval-compatible methods.
+The released pair configurations come from an earlier 21-model sweep. The
+cross-corpus analysis counts 24 distinct embedding models, or 25 for pairs,
+after accounting for task-specific methods. The masking
+analysis uses the 21 models for which every required arm was run.
+
+The model comparison uses frozen encoders. For classification, we fit
+scikit-learn 1.8.0 logistic regression on the training embeddings, with
+class-balanced weights, a maximum of 1{,}000 iterations, seed 42, and otherwise
+default settings. We report macro-$F_1$ on the test split. For retrieval, test documents are queries and
+the training and validation documents form the search corpus; rankings use
+cosine similarity and are scored with nDCG@10. For clustering, we apply
+$k$-means to normalised test embeddings with $k$ set to the number of labels
+and report adjusted Rand index. Pair tasks use cosine similarity and report
+AUC, which does not require choosing a decision threshold. Exact checkpoint
+names, package versions, corpus checksums, and per-task result files are in
+the evaluation repository at \url{https://github.com/mjbommar/shelf-benchmark}.

@@ -1,0 +1,157 @@
+\section{Benchmark diagnostics}
+\label{sec:surface}
+
+The aggregate scores do not show what the models read or where a task fails.
+We test the most important sources of misleading performance before turning
+to external validation.
+
+\subsection{Surface label signal}
+
+SHELF documents often repeat words from their own labels. This surface signal
+can make a task easier without making the underlying representation better.
+
+\subsubsection{Measuring label terms}
+
+Count how often a document contains the exact name of its own label. Reported
+alone, the number has no clear meaning. A document about birds will contain the
+word ``birds'', and it should; a corpus scoring zero would be a strange corpus.
+
+The number becomes readable when a natural corpus is measured the same way.
+
+\begin{table}[t]
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Corpus & Full text & First 200 words \\
+    \midrule
+    Gutenberg (natural) & 9.0\% & 6.1\% \\
+    SHELF               & 23.4\% & 19.1\% \\
+    \bottomrule
+  \end{tabular}
+  \caption{How often the subject-class name appears in its own document.
+  Both corpora are running prose, and the right column cuts every
+  document to its first 200 words so length cannot drive the comparison.
+  Counted exhaustively over all 65{,}915 documents, so the figures are exact
+  rather than sampled.}
+  \label{tab:surface}
+\end{table}
+
+Real documents do name their own subjects, about 6\% of the time at matched
+length. SHELF does it about three times as often. That excess is consistent
+with the higher within-corpus score, but this count does not estimate how much
+of the score difference it causes.
+
+\subsubsection{Removing the label terms}
+
+The count alone cannot tell us how much these terms affect a score, so we run
+two deletion tests. The \emph{masked} arm removes every occurrence of a
+document's own label terms. Those terms are broader than the subject-class
+name counted in \Cref{tab:surface}: they cover the subject-class name, the
+document's topic terms, and its genre form and category names, each with a
+frozen variant list of the plural and every token of five or more characters. The \emph{sham} arm removes the same number of
+random tokens from the same document. Comparing the two separates the effect
+of removing label words from the effect of shortening the text.
+
+Every document loses the same token count in the masked and sham arms. We
+check the count per document, not only in the mean. Masking can affect only
+documents that contain their own label terms. That is 86.3\% of SHELF, 52.3\%
+of Gutenberg, and 24.1\% of LCSHBench, so the test has less power on LCSHBench
+than on SHELF.
+
+The number of removed tokens also differs because the corpora carry different metadata.
+Masking removes an average of 9.13 tokens from SHELF, 1.89 from Gutenberg,
+and 0.63 from LCSHBench. We therefore compare each masked score with its own
+sham rather than comparing masked scores across corpora.
+
+\begin{table*}[t]
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    Corpus & Unmasked & Masked & Sham \\
+    \midrule
+    SHELF     & 0.7978 & 0.7641 ($-0.0337$) & 0.7974 ($-0.0004$) \\
+    Gutenberg & 0.4318 & 0.4203 ($-0.0115$) & 0.4325 ($+0.0007$) \\
+    LCSHBench & 0.5248 & 0.5012 ($-0.0235$) & 0.5264 ($+0.0016$) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Subject classification, macro-$F_1$, averaged over the 21 distinct
+  models measured in the masking arms. Masking deletes the label terms; the sham deletes as many random
+  tokens from the same documents. The sham column is the control: what a
+  document loses by being shortened at all.}
+  \label{tab:masking}
+\end{table*}
+
+Removing label terms costs about 3.4 macro-$F_1$ points on SHELF and 1.2 on
+Gutenberg, while the sham moves neither score materially. Retrieval behaves
+the same way, at $-0.0396$ masked against $+0.0008$ sham on SHELF. Label-term
+availability therefore contributes measurably to SHELF's absolute scores,
+more than it does in Gutenberg.
+
+Masking changes the rankings only slightly. Correlation between masked and
+unmasked model order is 0.987 on SHELF, 0.988 on Gutenberg, and 0.983 on
+LCSHBench. Removing random tokens changes none of the orders: the sham
+correlation is 1.000 $[1.00, 1.00]$. On SHELF, the difference between the
+masked and sham correlations is $-0.013$, with an interval of
+$[-0.063, +0.000]$. The cross-corpus rankings also remain similar after
+masking. SHELF's agreement is 0.831 with Gutenberg and 0.748 with LCSHBench,
+compared with 0.870 and 0.765 before masking.
+
+Label-term availability raises scores but has little effect on model order.
+
+\subsubsection{Changes between generations}
+
+SHELF exists in two generations built with different prompts and gates. Their
+difference can be measured, but it cannot be assigned to one change in the
+pipeline.
+
+\begin{table}[t]
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    Generation & Subject class & Topics & Genre form \\
+    \midrule
+    First  & 21.8\% & 76.7\% & 7.3\% \\
+    Second & \textbf{13.4\%} & \textbf{45.0\%} & \textbf{1.4\%} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Label names appearing in their own documents, by generation, every
+  document truncated to 200 words.}
+  \label{tab:qc}
+\end{table}
+
+Genre-form repetition fell by 81\% and is now rare. Topic repetition fell less
+and remains common.
+
+\subsubsection{Topic leakage and mitigation}
+
+The cause is in the prompt. Genre and subject reach the writing model as
+\emph{descriptions} --- ``spatial representations, geographic
+visualizations'' rather than ``Maps''. Topics reach it as the exact strings.
+This difference accounts for the pattern in \Cref{tab:qc}.
+
+We tried describing topics too and rejected it
+before spending anything, because only 382 of 1{,}983 topic descriptions come
+from real scope notes. Another 1{,}546 are built from position in the
+subject tree and pick the wrong sense: ``Information'' resolves to a topic
+within criminal procedure, ``Cloud computing'' to distributed data
+processing, ``Security'' to investments. Writing from those would cut the leak
+by writing about the wrong subject.
+
+What does work is an instruction. Telling the model to develop the subject
+without using the topic words as labels cuts the leak from 82.2\% to 4.4\% on
+one model and from 61.5\% to 23.1\% on another.
+
+Removing the topic words has a cost, though. We asked a blind judge, one that
+did not know which prompt had produced each document, whether the document
+still covered its assigned topics: 543 judgements across two generators. With
+the plain instruction, topic coverage fell by 11.7 points, with an interval
+from $-19.5$ to $-3.4$. When the instruction also supplied a trustworthy gloss
+of the topic, coverage fell by 6.5 points, with an interval from $-13.7$ to
+$+1.2$. The plain instruction therefore trades leakage for coverage. The gloss
+version may avoid that trade, but its interval includes zero, so we cannot say.
+The released generation keeps the original prompt.
+
+We did not measure coverage by cosine similarity between the document and the
+topic string. That measure falls whenever the treatment removes the string
+itself, even if the document still covers the topic. A blind judgement of
+meaning does not depend on the words the treatment removes.
